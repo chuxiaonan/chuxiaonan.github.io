@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
           package-manager: npm
-          build-cmd: npm run check && npm run build
+          build-cmd: npm test && npm run check && npm run build
   deploy:
     needs: build
     runs-on: ubuntu-latest
