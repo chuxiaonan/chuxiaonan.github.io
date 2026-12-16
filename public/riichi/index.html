@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c1814" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="个人日麻顺位与点数记录。数据只保存在这台设备上。" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="日麻记录" />
+    <title>日麻记录</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到内容</a>
+    <header class="top">
+      <div class="wrap top-bar">
+        <h1 id="app-title">日麻记录</h1>
+        <button type="button" id="cancel-edit" hidden>取消</button>
+      </div>
+      <p id="offline-note" class="offline wrap" hidden>当前离线，记录仍保存在这台设备。</p>
+    </header>
+    <main id="main" class="wrap">
+      <div id="panel-record" role="tabpanel" aria-labelledby="tab-record">
+        <noscript>
+          <p class="message message-error">需要打开 JavaScript，记录才会写在这台设备上。</p>
+        </noscript>
+        <p id="db-error" class="message message-error" hidden></p>
+        <form id="game-form" novalidate autocomplete="off">
+          <div class="field">
+            <div class="label-row">
+              <label for="played-at">时间（北京时间）</label>
+              <button type="button" id="now-btn" class="btn-text">现在</button>
+            </div>
+            <input id="played-at" name="playedAt" type="datetime-local" step="60" required />
+          </div>
+          <fieldset class="ranks-field">
+            <legend>顺位</legend>
+            <div class="ranks">
+              <label class="rank">
+                <input type="radio" name="rank" value="1" />
+                <span class="rank-num">1</span>
+                <span class="rank-name">一位</span>
+              </label>
+              <label class="rank">
+                <input type="radio" name="rank" value="2" />
+                <span class="rank-num">2</span>
+                <span class="rank-name">二位</span>
+              </label>
+              <label class="rank">
+                <input type="radio" name="rank" value="3" />
+                <span class="rank-num">3</span>
+                <span class="rank-name">三位</span>
+              </label>
+              <label class="rank">
+                <input type="radio" name="rank" value="4" />
+                <span class="rank-num">4</span>
+                <span class="rank-name">四位</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="raw-score">素点</label>
+            <input id="raw-score" name="rawScore" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="35400" aria-describedby="point-diff" />
+            <p class="diff-line" id="point-diff">
+              <span>点差</span>
+              <strong>—</strong>
+            </p>
+          </div>
+          <div class="field">
+            <label for="final-score">得点，已含马（可选）</label>
+            <input id="final-score" name="finalScore" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="可空，可为负" />
+          </div>
+          <div class="field">
+            <label for="note">备注（可选）</label>
+            <textarea id="note" name="note" rows="2" maxlength="200" placeholder="友人场、网麻、场子"></textarea>
+          </div>
+          <p id="form-error" class="message message-error" role="alert"></p>
+          <button type="submit" id="save-btn" class="btn btn-primary">记下这一局</button>
+          <p id="form-status" class="message" role="status"></p>
+          <button type="button" id="delete-btn" class="btn-text btn-delete" hidden>删除这一局</button>
+        </form>
+        <section class="recent" aria-labelledby="recent-heading">
+          <div class="section-row">
+            <h2 id="recent-heading">最近</h2>
+            <button type="button" id="goto-stats" class="btn-text">去统计</button>
+          </div>
+          <div id="recent-list"></div>
+        </section>
+      </div>
+
+      <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+        <div class="filters" role="group" aria-label="筛选">
+          <button type="button" class="filter-btn" id="filter-last30" data-filter="last30" aria-pressed="true">近 30 局</button>
+          <button type="button" class="filter-btn" id="filter-two-months" data-filter="twoMonths" aria-pressed="false">近两个月</button>
+          <button type="button" class="filter-btn" id="filter-all" data-filter="all" aria-pressed="false">全部</button>
+          <button type="button" class="filter-btn" id="filter-range" data-filter="range" aria-pressed="false">自定义</button>
+        </div>
+        <div id="range-fields" class="range" hidden>
+          <div>
+            <label for="range-from">开始</label>
+            <input id="range-from" type="date" />
+          </div>
+          <div>
+            <label for="range-to">结束</label>
+            <input id="range-to" type="date" />
+          </div>
+        </div>
+        <p id="filter-summary" class="summary"></p>
+        <dl class="ledger">
+          <div>
+            <dt>局数</dt>
+            <dd id="stat-count">—</dd>
+          </div>
+          <div>
+            <dt>平均顺位</dt>
+            <dd id="stat-avg-rank" class="lead">—</dd>
+          </div>
+          <div>
+            <dt>连对率</dt>
+            <dd id="stat-rentoi">—</dd>
+          </div>
+          <div>
+            <dt>一位率</dt>
+            <dd id="stat-r1">—</dd>
+          </div>
+          <div>
+            <dt>二位率</dt>
+            <dd id="stat-r2">—</dd>
+          </div>
+          <div>
+            <dt>三位率</dt>
+            <dd id="stat-r3">—</dd>
+          </div>
+          <div>
+            <dt>四位率（拉斯）</dt>
+            <dd id="stat-r4">—</dd>
+          </div>
+          <div>
+            <dt>平均点差</dt>
+            <dd id="stat-avg-diff">—</dd>
+          </div>
+          <div>
+            <dt>平均素点</dt>
+            <dd id="stat-avg-raw">—</dd>
+          </div>
+        </dl>
+        <section class="list-block" aria-labelledby="stats-list-heading">
+          <h2 id="stats-list-heading">这些对局</h2>
+          <div id="stats-list"></div>
+        </section>
+        <details>
+          <summary>数字怎么来的</summary>
+          <p>点差等于素点减去 25000。平均顺位保留两位小数，四舍五入。一位率、二位率、三位率、四位率和连对率四舍五入成整数百分比。连对率是一位和二位占当前这些对局的比例。四位率也叫拉斯率。平均素点和平均点差四舍五入到 1 点。</p>
+          <p>近 30 局按对局时间取最近 30 条。近两个月按北京时间（Asia/Shanghai），从今天的日期往前推两个日历月，开始那天和今天都算在内。统计只用顺位和素点，不含得点。</p>
+        </details>
+      </div>
+
+      <div id="panel-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+        <h2>本机</h2>
+        <p id="local-count" class="prose"></p>
+        <p class="prose">记录只在这台设备上，不会上传。Safari 里打开，和添加到主屏幕之后，是两份分开的数据，请固定在一处记录。换手机前先导出。</p>
+        <div class="stack">
+          <button type="button" id="export-json" class="btn btn-primary">导出 JSON</button>
+          <button type="button" id="export-csv" class="btn btn-ghost">导出 CSV</button>
+          <button type="button" id="import-merge" class="btn btn-ghost">合并导入</button>
+          <button type="button" id="import-replace" class="btn btn-replace">替换导入</button>
+        </div>
+        <p id="data-status" class="message" role="status"></p>
+        <details>
+          <summary>添加到主屏幕</summary>
+          <p>用 iPhone 的 Safari 打开这个页面，联网加载一次。点底部分享按钮，再点「添加到主屏幕」，名称会是「日麻记录」。</p>
+          <p>之后从主屏幕图标进入，可以离线记录和看统计。请在图标里继续记，不要改回 Safari 里记，两边的数据不互通。</p>
+        </details>
+        <details>
+          <summary>导入说明</summary>
+          <p>JSON 用来备份和换机。CSV 用来看表。再次导入同一个文件不会把同一局加两次。合并会留下本机已有的记录；同一条如果本机已经改过，以本机为准。替换会先清空本机，再改成文件里的内容。</p>
+          <p>点差由素点减去 25000 得出。改文件里的点差不会生效，要改素点。</p>
+        </details>
+      </div>
+    </main>
+    <nav class="tabs" aria-label="页面">
+      <div class="wrap tab-row" role="tablist">
+        <button type="button" class="tab" id="tab-record" role="tab" aria-selected="true" aria-controls="panel-record">记录</button>
+        <button type="button" class="tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="panel-stats" tabindex="-1">统计</button>
+        <button type="button" class="tab" id="tab-data" role="tab" aria-selected="false" aria-controls="panel-data" tabindex="-1">数据</button>
+      </div>
+    </nav>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-body"></p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-cancel" class="btn btn-ghost">取消</button>
+        <button type="button" id="dialog-confirm" class="btn btn-danger">确定</button>
+      </div>
+    </dialog>
+    <input id="import-file" class="file-input" type="file" accept=".json,.csv,application/json,text/csv,text/plain" tabindex="-1" />
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
